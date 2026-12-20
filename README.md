@@ -52,3 +52,25 @@ Here are some images that have been created with `cmdpxl`. If you have any image
 
 ## Why?
 Good question.
+
+## Optional image generator
+
+Use a new PNG path. The canvas fits within 32 × 32 without stretching or upscaling. The original stays separate. The feature is off by default. For example, install
+[Pixel Studio](https://github.com/blovett80/pixel-creative-plugins/tree/main/studio)
+for PixelDojo and PixelRouter. Use a source install with Python 3.10+ and Tk.
+Run this in the same terminal.
+
+```sh
+cmdpxl -f art.png --generate "$HOME/PixelStudio/generate.py"
+```
+
+Only configure a trusted script. It runs with your permissions using the
+editor's Python interpreter in isolated mode. The editor sends no document
+or credentials. Enter a prompt and matching key in the companion. Your
+selected provider receives these details and live requests can cost money.
+Keep the job ID to resume interrupted work. Closing without a result leaves
+the editor unchanged.
+
+Other scripts can use the same interface. Supply an absolute Python script
+path. Print one absolute PNG, JPEG or WebP path in the same directory to
+standard output, or print nothing to cancel. Exit nonzero on failure.

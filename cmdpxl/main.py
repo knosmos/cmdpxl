@@ -2,6 +2,7 @@ from pathlib import Path
 
 import click
 import cv2  # Read/write images
+import subprocess
 import sys  # Write to terminal
 import os
 import numpy as np
@@ -9,6 +10,7 @@ import time
 
 from threading import Thread  # Constantly check for terminal size update
 from cmdpxl.terminal_io import getch, clear, show_cursor, hide_cursor
+from cmdpxl.generator import generate
 from cmdpxl.datatypes import Pos, Color
 
 """ DISPLAY PARAMS """
@@ -49,7 +51,7 @@ def draw(color: Color, text_pos: Pos, text, textcolor: Color = None):
     # Somehow this was easier than curses or rich
 
     # Make text color black if background is too light
-    if sum(list(color)) > 350 and textcolor is None:
+    if sum(map(int, color)) > 350 and textcolor is None:
         text = f"\x1b[38;2;0;0;0m{text}\x1b[0m"
     if textcolor is not None:
         text = f"\x1b[38;2;{textcolor.r};{textcolor.g};{textcolor.b}m{text}\x1b[0m"
@@ -362,12 +364,25 @@ def draw_welcome_msg(func):
     "-res",
     help="Image height and width separated by a comma, e.g. 20,10 for a 20x10 image. Note that no spaces can be used.",
 )
-def main(filepath, resolution):
+@click.option("--generate", "script", type=click.Path(exists=True, dir_okay=False),
+              help="Run a trusted Python image source for a new 32px canvas.")
+def main(filepath, resolution, script):
     global padding_x, padding_y, color, pos, in_menu, img, pan_x, pan_y
 
     # Load existing image
     image_path = Path(filepath)
-    if image_path.exists() and image_path.is_file():
+    if script:
+        if resolution or image_path.exists() or image_path.is_symlink():
+            raise click.UsageError("Use a new output path without --resolution.")
+        if image_path.suffix.lower() != ".png":
+            raise click.UsageError("Choose a new .png file for the canvas.")
+        try:
+            img = generate(script)
+        except (OSError, ValueError, subprocess.CalledProcessError, cv2.error):
+            raise click.ClickException("Could not generate an image.")
+        if img is None:
+            return
+    elif image_path.exists() and image_path.is_file():
         img = cv2.imread(filepath)
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
     # Create new image
